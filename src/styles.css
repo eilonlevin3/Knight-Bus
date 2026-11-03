@@ -236,6 +236,17 @@ body::before {
 .map-legend.closed .legend-body { display: none; }
 .legend-body { padding: 0 8px 6px; display: flex; flex-direction: column; gap: 3px; }
 .legend-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend-row[data-route] { cursor: pointer; }
+/* Next arrivals at a Favorite Commute stop (REQ-COMM-11) */
+.arrivals { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
+.arrivals-toggle { align-self: flex-start; font: inherit; font-weight: 700; font-size: 0.9rem; background: none; border: 0; padding: 4px 0; color: var(--purple-2); cursor: pointer; }
+.arrivals-arrow { display: inline-block; min-width: 1.4em; }
+.arrival-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 2px 0; }
+.arrival-dest { flex: 1 1 8em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrival-when { font-variant-numeric: tabular-nums; }
+/* A route number that opens the route's own screen (REQ-NAV-2) */
+.line-badge.linkable { cursor: pointer; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.line-badge.linkable:focus-visible { outline: 3px solid var(--purple-2); outline-offset: 2px; }
 .legend-dest { overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; min-width: 0; max-width: 100px; color: var(--muted); }
 .legend-swatch {
   flex: none; width: 22px; height: 5px; border-radius: 3px;

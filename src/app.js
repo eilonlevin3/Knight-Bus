@@ -22,6 +22,7 @@ import * as line from './views/line.js';
 import * as routes from './views/routes.js';
 import * as diagnostics from './views/diagnostics.js';
 import * as analytics from './analytics.js';
+import { setRouteOpener } from './views/liveInfo.js';
 
 applyLanguage();
 const root = document.getElementById('app');
@@ -39,6 +40,31 @@ const ctx = {
     if (location.hash === hash) route();
     else location.hash = hash;
   },
+
+  // A tapped route number: that route's own screen, as Search routes opens it (REQ-NAV-2).
+  // The screen it was tapped on may be asked first (leaveGuard: the editor, with unsaved
+  // changes) and keeps what it shows (saveForReturn), so Back brings it back as it was.
+  // stopId: open it at that stop (the route pop-ups' "Full route" button).
+  openRoute(route, stopId = null) {
+    if (ctx.leaveGuard && !ctx.leaveGuard()) return;
+    const data = ctx.saveForReturn?.();
+    ctx.returnState = data ? { hash: location.hash, data } : null;
+    document.querySelectorAll('.modal').forEach((m) => m.remove()); // the pop-up it was in
+    analytics.track('route_opened_from_number');
+    ctx.go(`#/line/${route.cityId || ctx.city.id}/${route.id}${stopId ? `/${stopId}` : ''}`);
+  },
+
+  // What a screen kept when a route number took the person away, once, when they come
+  // back to it (REQ-NAV-2). null otherwise.
+  takeReturn() {
+    const r = ctx.returnState;
+    if (!r || r.hash !== location.hash) return null;
+    ctx.returnState = null;
+    return r.data;
+  },
+  saveForReturn: null, // set by the screen on show: () => what to keep
+  leaveGuard: null, // set by the screen on show: () => may it be left?
+  returnState: null,
 
   setUser(user) {
     ctx.user = user;
@@ -71,10 +97,14 @@ async function route() {
   const token = ++renderToken;
   if (typeof cleanup === 'function') cleanup();
   cleanup = null;
+  ctx.saveForReturn = null;
+  ctx.leaveGuard = null;
   root.replaceChildren();
 
   // #/commute/2 · #/edit/1 · #/routes · #/line/<city>/<route id>/<stop id>
   const [, name = 'home', param, param2, param3] = location.hash.match(/^#\/(\w+)(?:\/([\w-]+))?(?:\/([\w-]+))?(?:\/([\w-]+))?/) || [];
+  // Kept only for the way back from a route screen.
+  if (ctx.returnState && name !== 'line' && location.hash !== ctx.returnState.hash) ctx.returnState = null;
 
   // Guards: signed in -> city chosen -> requested screen.
   if (!ctx.user) { analytics.screen('login'); return login.render(root, ctx); }
@@ -135,6 +165,7 @@ async function start() {
   route();
 }
 
+setRouteOpener((r) => ctx.openRoute(r));
 window.addEventListener('hashchange', route);
 // The language was changed (Options): draw the current screen again in the new language.
 window.addEventListener('kb-language', route);

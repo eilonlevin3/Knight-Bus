@@ -52,11 +52,24 @@ export function liveStatusLine(rows, updatedAt) {
 // wherever they appear: a dashed ring on the number, and a WEEKEND tag by the name.
 export const isWeekendRoute = (route) => !!route?.source;
 
-export function routeBadge(route, color) {
+// Tapping a route number anywhere opens that route's own screen, as if found in Search
+// routes; Back returns to the screen it was tapped on (REQ-NAV-2). The app sets how.
+let openRoute = null;
+export function setRouteOpener(fn) { openRoute = fn; }
+
+// link: false where the number must not lead away (the route's own screen).
+export function routeBadge(route, color, { link = true } = {}) {
+  const linked = link && openRoute;
+  const go = (e) => { e.preventDefault(); e.stopPropagation(); openRoute(route); };
   return h('span', {
-    class: `line-badge${isWeekendRoute(route) ? ' weekend' : ''}`,
+    class: `line-badge${isWeekendRoute(route) ? ' weekend' : ''}${linked ? ' linkable' : ''}`,
     style: color ? `--c:${color}` : '',
-    title: isWeekendRoute(route) ? t('Weekend route, no live tracking') : null,
+    title: linked ? t('Open route {n}', { n: route.label }) : isWeekendRoute(route) ? t('Weekend route, no live tracking') : null,
+    ...(linked ? {
+      role: 'link', tabindex: '0',
+      onclick: go,
+      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); },
+    } : {}),
   }, route.label);
 }
 

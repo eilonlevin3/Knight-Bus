@@ -27,6 +27,7 @@ you change what is collected, change this file, the screen text and the code tog
 | Live traffic for ghosts | How long buses took between stops in the last 20 minutes (stop pairs and seconds), kept **on the phone only** (`kb.liveStretches`) for 20 minutes. To learn it, the app also asks Open Bus Stride for the last 20 minutes of the routes on screen | Never sent; Stride sees which routes, as for live buses |
 | Opening view | The map view chosen for a Favorite Commute (center, zoom, panel height, key open or folded) is remembered **on the phone only** (`kb.view.…`) | Never sent |
 | Language | The language chosen in Options is remembered **on the phone only** (`kb.language`) | Never sent, except the usage event `language_changed` below, if you agreed |
+| Next arrivals shown | How many arrivals each Favorite Commute stop lists (none, one, three) is remembered **on the phone only** (`kb.arrivals.<slot>.<stop>`) | Never sent |
 
 ## Who else sees a request
 

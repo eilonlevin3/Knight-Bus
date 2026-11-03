@@ -34,6 +34,13 @@ the long session of 2026-10-11 → 2026-10-24 and what is still waiting.
 
 ## What this session built (newest first)
 
+- **Route numbers lead to the route, ◎ on every map, next arrivals** (2026-11-03):
+  tapping a route number anywhere opens its screen (`ctx.openRoute`, `setRouteOpener` in
+  liveInfo.js); Back restores the screen it came from (`ctx.saveForReturn` / `ctx.takeReturn`:
+  home stop + unchecked routes, commute hidden routes, editor unsaved draft, map view)
+  (REQ-NAV-2). ◎ button on every map (`locateButton`, REQ-LOC-4). Commute stops list the
+  next arrivals (live by the ghost estimate with ±, timetable 🕒 otherwise), arrow cycles
+  none / next / next 3, kept per stop (REQ-COMM-11). Clicked through in demo mode locally.
 - **Ghost timer after the stop, ± error, faster live traffic** (2026-10-25): ghosts stay 2
   min after passing the stop and the timer counts below zero (REQ-RT-13/14); beside it ±
   the mean error measured on recorded buses, by seconds ahead and live on/off, rush or not

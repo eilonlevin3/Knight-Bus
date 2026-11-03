@@ -2,12 +2,12 @@
 // Favorite Commutes. Docs: docs/user-flows.md#2-home-screen
 // @req REQ-HOME-1 @req REQ-HOME-2 @req REQ-HOME-3 @req REQ-HOME-4 @req REQ-FAV-1 @req REQ-FAV-2 @req REQ-AUTH-3 @req REQ-ANL-3 @req REQ-ROUTE-1 @req REQ-LANG-2
 
-import { h, toast } from '../lib/dom.js';
+import { h } from '../lib/dom.js';
 import { t, tn, locale, cityName } from '../i18n.js';
 import { FAVORITE_SLOTS, storagePrefix } from '../config.js';
 import { signOut } from '../auth.js';
-import { createMap, stopLayer, userMarker } from '../map.js';
-import { watchPosition, getPosition } from '../location.js';
+import { createMap, stopLayer, userMarker, locateButton } from '../map.js';
+import { watchPosition } from '../location.js';
 import { LiveLines } from '../liveLines.js';
 import { approachPoints } from '../lib/mapFit.js';
 import { draggableSheet } from '../lib/sheetDrag.js';
@@ -42,7 +42,9 @@ export async function render(root, ctx) {
   // Start where you are (or were last time); the city center until the phone knows.
   // Coming back from a Favorite Commute that was closed: the map stays where it was left
   // (REQ-COMM-10). Otherwise it starts around the person.
-  const kept = ctx.homeView;
+  // Back from a route opened by its number (REQ-NAV-2): the stop that was open, as it was.
+  const back = ctx.takeReturn();
+  const kept = back?.view || ctx.homeView;
   ctx.homeView = null;
   const known = ctx.position || readLastPosition();
   const map = createMap(mapEl, kept ? kept.center : known ? [known.lat, known.lon] : city.meta.center, kept ? kept.zoom : 16);
@@ -67,29 +69,8 @@ export async function render(root, ctx) {
     updatedAt: null,
   };
 
-  // "Back to my location" button on the map.
-  const Locate = L.Control.extend({
-    onAdd() {
-      const b = L.DomUtil.create('button', 'map-button');
-      b.type = 'button';
-      b.textContent = '◎';
-      b.title = t('Go to my location');
-      b.setAttribute('aria-label', t('Go to my location'));
-      L.DomEvent.disableClickPropagation(b);
-      b.onclick = async () => {
-        try {
-          const p = ctx.position || await getPosition();
-          ctx.position = p;
-          showMe(p);
-          map.setView([p.lat, p.lon], 16);
-        } catch (e) {
-          toast(e.message);
-        }
-      };
-      return b;
-    },
-  });
-  new Locate({ position: 'bottomright' }).addTo(map);
+  // "Back to my location" button on the map (REQ-LOC-4).
+  locateButton(map, ctx, showMe);
 
   const lines = new LiveLines(map, city, {
     onUpdate: (r) => { state.rows = r; state.updatedAt = new Date(); paint(); },
@@ -105,7 +86,9 @@ export async function render(root, ctx) {
     .filter((r) => !state.hidden.has(r.id))
     .map((r) => ({ stopId: state.stop.id, routeId: r.id }));
 
-  function selectStop(stop) {
+  // again: the way it was before a route number was tapped (REQ-NAV-2): its unchecked
+  // routes, and the map not moved.
+  function selectStop(stop, again = null) {
     if (state.station) { state.station.destroy(); state.station = null; }
     state.stop = stop;
     // A train station or light rail stop: its own panel, a timetable, nothing on the map.
@@ -122,13 +105,15 @@ export async function render(root, ctx) {
     }
 
     const routes = listedRoutes();
-    state.hidden = new Set(routes.slice(MAX_ROUTES_SHOWN_AT_FIRST).map((r) => r.id));
+    state.hidden = again ? new Set(again.hidden) : new Set(routes.slice(MAX_ROUTES_SHOWN_AT_FIRST).map((r) => r.id));
+    routes.forEach((r) => lines.colorOf(r.id)); // colors in list order, the same when coming back
     state.rows = [];
     lines.set(shownEntries());
     stops.refresh();
     paint();
     dockButtons(true);
     sheet.scrollTop = 0;
+    if (again) return;
     // Zoom to the stop and where its buses are in their last ~5 minutes before it.
     const pts = [[stop.lat, stop.lon], ...approachPoints(city, shownEntries())];
     map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 17 });
@@ -317,6 +302,14 @@ export async function render(root, ctx) {
   const panel = draggableSheet(screen, sheet, { onResize: () => map.invalidateSize({ pan: false }) });
   paint();
   setTimeout(() => map.invalidateSize(), 0);
+
+  // What to keep if a route number takes the person away (REQ-NAV-2).
+  ctx.saveForReturn = () => {
+    const c = map.getCenter();
+    return { view: { center: [c.lat, c.lng], zoom: map.getZoom() }, stopId: state.stop?.id || null, hidden: [...state.hidden] };
+  };
+  const backStop = back?.stopId && city.stops.get(back.stopId);
+  if (backStop) selectStop(backStop, back);
 
   return () => {
     panel.destroy();

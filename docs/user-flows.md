@@ -61,6 +61,8 @@ The first screen after sign-in (REQ-HOME-1). It used to be called the main menu.
    with a stop open, the three buttons are tucked to the right edge: ‹
 ```
 
+Every map has a **◎** button on the right that centers it on you (REQ-LOC-4).
+
 **The map** opens around your location. Until the phone has a fix, it uses the last
 position remembered on this phone, or the city center. The **◎** button brings you back.
 The blue dot follows you live, twice a second, from the phone's GPS (REQ-LOC-3), on every
@@ -247,6 +249,12 @@ to remove its ghost ([realtime.md](realtime.md#ghosts-in-a-favorite-commute)). U
 ghost a timer (m:ss) counts down to when it reaches your stop, with ± its usual error beside it
 (`4:07 ±48s`); after it passes your stop it counts on below zero (`-0:35`) (REQ-RT-14).
 
+**Next arrivals** (REQ-COMM-11). Under each stop, the next buses from the routes shown there,
+soonest first: `62 → Dizengoff · in 4 min · 08:12 · ±1:10`. Live buses are estimated like the
+ghost (⚡ when live traffic is used); a route with no live bus coming shows its timetable time
+(🕒). The arrow beside the title shows **no times → the next bus → the next three** in turn;
+the phone remembers the choice for each stop.
+
 **Live traffic** (REQ-RT-15). The commute's ghosts also use how long buses take between
 stops right now, learned on your phone (on other maps it is off until you turn it on in a
 ghost's pop-up). A ghost shows ⏳ while it is still learning its way to your
@@ -345,6 +353,12 @@ Then the patterns one by one:
 Pressing ⚠ inside a checkbox row does not tick the box.
 
 ## 5. A route in full
+
+**From any route number** (REQ-NAV-2). Tapping a route number anywhere it is shown (a
+Favorite Commute's lists and map key, the next arrivals, the editor, train departures, or the
+pop-up of a live bus or ghost) opens this screen, as Search routes does. **Back** returns to
+where it was tapped, as it was: the open stop and its unchecked routes, the commute's hidden
+routes, the editor's unsaved changes, the map where it was.
 
 Opened from the ⚠ pop-up (REQ-LINE-3) or from [Search routes](#6-search-routes)
 (REQ-ROUTE-1). Address: `#/line/<city>/<route>/<stop>`; the stop is optional.

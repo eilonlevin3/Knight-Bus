@@ -5,7 +5,7 @@
 
 import { h } from '../lib/dom.js';
 import { t, tn, arrow, backArrow } from '../i18n.js';
-import { createMap, userMarker } from '../map.js';
+import { createMap, userMarker, locateButton } from '../map.js';
 import { loadSchedule } from '../cityData.js';
 import { draggableSheet } from '../lib/sheetDrag.js';
 import { track, trackDetail } from '../analytics.js';
@@ -40,7 +40,9 @@ export async function render(root, ctx, { cityId, routeId, stopId }) {
   const first = route.patterns[0].stops[0];
   const last = route.patterns[0].stops.at(-1);
   const map = createMap(mapEl, [first.lat, first.lon], 13);
-  userMarker(map)(ctx.position);
+  const showMe = userMarker(map);
+  showMe(ctx.position);
+  locateButton(map, ctx, showMe); // REQ-LOC-4
 
   // Only this direction is drawn. Every stop pattern of it: the most common as a solid line,
   // the others dotted, each in its own color. A pattern that takes the same path as an
@@ -195,7 +197,7 @@ export async function render(root, ctx, { cityId, routeId, stopId }) {
     sheet.replaceChildren(...[
       h('div', { class: 'row sticky-top' },
         h('button', { class: 'nav-button', onclick: () => (history.length > 1 ? history.back() : ctx.go('#/home')) }, `${backArrow()} ${t('Back')}`),
-        routeBadge(route, PATTERN_COLORS[0]),
+        routeBadge(route, PATTERN_COLORS[0], { link: false }),
         h('h2', { class: 'grow' }, `${arrow()} ${route.dest}`)),
       h('p', { class: 'muted small' }, t('From {a} to {b}', { a: first.name, b: last.name }), ' · ', route.agency, ' ', weekendTag(route)),
       h('div', { class: 'row' },

@@ -270,13 +270,17 @@ export class LiveLines {
     this.rows = rows;
     if (this.autoGhosts) {
       // A ghost needs the route's real travel times: fetch them for every route on screen.
+      // Once they are in, the lists are told again, so estimates there (the next arrivals,
+      // REQ-COMM-11) match the ghosts.
+      const loading = [];
       for (const row of rows) {
         const id = row.route.id;
         if (row.route.live && !this.speeds.has(id)) {
           this.speeds.set(id, null);
-          loadSpeeds(id).then((speeds) => { this.speeds.set(id, speeds); });
+          loading.push(loadSpeeds(id).then((speeds) => { this.speeds.set(id, speeds); }));
         }
       }
+      if (loading.length) Promise.all(loading).then(() => { if (!this.destroyed && gen === this.generation) this.onUpdate(this.rows); });
     }
     this.drawBuses(rows);
     this.onUpdate(rows);
@@ -517,6 +521,26 @@ export class LiveLines {
     return g.to < at
       ? travelSeconds(pattern, path, g.to, at, stopPos, secondsOf)
       : (bus.recordedAt.getTime() + travelSeconds(pattern, path, g.from, at, stopPos, secondsOf) * 1000 - Date.now()) / 1000;
+  }
+
+  // The next live arrivals at a stop, from the routes shown there, by the ghost's estimate
+  // (whether or not a ghost is drawn): [{ route, color, seconds, plus, live }], soonest
+  // first. plus: the ± of the estimate; live: it uses live traffic (REQ-COMM-11).
+  arrivalsAt(stopId) {
+    const out = [];
+    const now = Date.now();
+    for (const row of this.rows) {
+      if (row.stop.id !== stopId || row.noLive || row.error) continue;
+      for (const bus of row.next) {
+        const g = this.ghostOf({ bus, row });
+        if (!g) continue;
+        const seconds = this.ghostSecondsTo(row, bus, g);
+        if (!Number.isFinite(seconds) || seconds < -60) continue;
+        const ahead = (now - bus.recordedAt.getTime()) / 1000 + Math.max(0, seconds);
+        out.push({ route: row.route, color: row.color, seconds: Math.max(0, seconds), plus: expectedMeanError(ahead, !!g.live?.active), live: !!g.live?.active });
+      }
+    }
+    return out.sort((a, b) => a.seconds - b.seconds);
   }
 
   // Real travel times of a row's route for this half hour, or null (then the timetable).

@@ -4,7 +4,7 @@
 import { h, toast } from '../lib/dom.js';
 import { t, tn } from '../i18n.js';
 import { MAX_STOPS_PER_FAVORITE } from '../config.js';
-import { createMap, stopLayer, userMarker, flagMarker, flagHtml, legendControl, legendHtml } from '../map.js';
+import { createMap, stopLayer, userMarker, locateButton, flagMarker, flagHtml, legendControl, legendHtml } from '../map.js';
 import { draggableSheet, PANEL_SIZES } from '../lib/sheetDrag.js';
 import { watchPosition, getPosition } from '../location.js';
 import { searchPlaces, placeName } from '../geocode.js';
@@ -22,8 +22,10 @@ export async function render(root, ctx, { slot }) {
   const existing = ctx.favorites[slot];
   const city = existing ? await ctx.getCity(existing.cityId) : ctx.city;
 
+  // Back from a route opened by its number (REQ-NAV-2): the working copy as it was left.
+  const back = ctx.takeReturn();
   // Working copy; nothing is saved until "Save Favorite Commute".
-  const draft = existing
+  const draft = back ? back.draft : existing
     ? structuredClone(existing)
     : { name: '', cityId: city.id, stops: [] };
   for (const st of draft.stops) st.routeIds = city.currentRouteIds(st.routeIds); // REQ-DATA-10
@@ -36,7 +38,7 @@ export async function render(root, ctx, { slot }) {
   // How this Favorite Commute opens: { lat, lon, zoom, panel, keyOpen }, or null = automatic.
   //   panel: 'small' | 'half' | 'large' (how high the bottom panel is); keyOpen: is the map key open
   // Kept on this device (REQ-FAV-6); written when the Favorite Commute is saved.
-  let openingView = existing ? readView(ctx.user, slot) : null;
+  let openingView = back ? back.openingView : existing ? readView(ctx.user, slot) : null;
   // While the opening view is being chosen, this screen looks like the Favorite Commute
   // screen: the same draggable panel and the same map key.
   let viewPanel = null;
@@ -60,9 +62,10 @@ export async function render(root, ctx, { slot }) {
 
   const first = draft.stops[0] && city.stops.get(draft.stops[0].stopId);
   const center = first ? [first.lat, first.lon] : ctx.position ? [ctx.position.lat, ctx.position.lon] : city.meta.center;
-  const map = createMap(mapEl, center, 16);
+  const map = createMap(mapEl, back ? back.view.center : center, back ? back.view.zoom : 16);
   const showMe = userMarker(map);
   showMe(ctx.position);
+  locateButton(map, ctx, showMe); // REQ-LOC-4
   const stopWatch = watchPosition((p) => { ctx.position = p; showMe(p); });
 
   const lines = new LiveLines(map, city, {
@@ -219,11 +222,8 @@ export async function render(root, ctx, { slot }) {
           if (checked) state.checked.add(r.id); else state.checked.delete(r.id);
           update();
         },
-        onInfo: () => showRouteCard(ctx, city, r, s, {
-          live: on ? state.live.get(`${s.id}|${r.id}`) : null, shown: on,
-          // Leaving for the full-route screen would drop what was not saved yet.
-          confirmLeave: t('Open the full route? What you have not saved in this Favorite Commute will be lost.'),
-        }),
+        // Leaving for the full-route screen keeps what is not saved yet (REQ-NAV-2).
+        onInfo: () => showRouteCard(ctx, city, r, s, { live: on ? state.live.get(`${s.id}|${r.id}`) : null, shown: on }),
       });
     });
     return [
@@ -442,9 +442,28 @@ export async function render(root, ctx, { slot }) {
     sheet.scrollTop = scroll;
   }
 
+  if (back?.colors) lines.colors = new Map(back.colors); // each route keeps its color
+  // What to keep if a route number takes the person away (REQ-NAV-2): everything not saved.
+  ctx.saveForReturn = () => {
+    const c = map.getCenter();
+    return {
+      draft: structuredClone(draft), openingView, mode: state.mode, index: state.index,
+      stopId: state.stop?.id || null, checked: [...state.checked], view: { center: [c.lat, c.lng], zoom: map.getZoom() },
+      colors: [...lines.colors],
+    };
+  };
+
   update();
-  if (state.mode === 'summary') fitSummary();
+  if (state.mode === 'summary' && !back) fitSummary();
   setTimeout(() => map.invalidateSize(), 0);
+  // Back from a route screen: the stop whose routes were being chosen, with its boxes as they were.
+  const backStop = back?.mode === 'lines' && back.stopId ? city.stops.get(back.stopId) : null;
+  if (backStop) {
+    state.index = back.index;
+    pickStop(backStop, 'back');
+    state.checked = new Set(back.checked);
+    update();
+  }
 
   // "New commute" pressed while a stop was open on the home map: start with that stop.
   const startStop = !existing && ctx.newCommuteStopId ? city.stops.get(ctx.newCommuteStopId) : null;

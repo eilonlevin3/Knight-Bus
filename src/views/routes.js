@@ -21,7 +21,7 @@ export function render(root, ctx) {
     class: 'result route-result',
     onclick: () => { track('route_search_opened'); ctx.go(`#/line/${city.id}/${route.id}`); },
   },
-    routeBadge(route),
+    routeBadge(route, null, { link: false }), // the whole row opens the route
     h('span', { class: 'line-text' },
       // Both ends when the two directions are named differently; otherwise where it goes.
       h('span', {}, opposite && opposite.dest !== route.dest ? `${opposite.dest} ⇄ ${route.dest}` : `${arrow()} ${route.dest}`),

@@ -1,9 +1,14 @@
 // Open a Favorite Commute: its stops, chosen routes and live buses. Docs: docs/user-flows.md#4-using-a-favorite-commute
-// @req REQ-COMM-10 @req REQ-COMM-1 @req REQ-COMM-2 @req REQ-COMM-3 @req REQ-COMM-6 @req REQ-COMM-7 @req REQ-COMM-8
+// @req REQ-COMM-10 @req REQ-COMM-1 @req REQ-COMM-2 @req REQ-COMM-3 @req REQ-COMM-6 @req REQ-COMM-7 @req REQ-COMM-8 @req REQ-COMM-11 @req REQ-NAV-2
 
 import { h } from '../lib/dom.js';
-import { t, locale } from '../i18n.js';
-import { createMap, stopLayer, userMarker, flagMarker, legendControl, legendHtml } from '../map.js';
+import { t, locale, arrow } from '../i18n.js';
+import { storagePrefix } from '../config.js';
+import { createMap, stopLayer, userMarker, locateButton, flagMarker, legendControl, legendHtml } from '../map.js';
+import { loadSchedule } from '../cityData.js';
+import { timesAtStop } from '../lib/schedule.js';
+import { israelNow, clock } from '../lib/israelTime.js';
+import { plusMinus } from '../lib/ghosts.js';
 import { watchPosition } from '../location.js';
 import { LiveLines } from '../liveLines.js';
 import { commuteViewPoints } from '../lib/mapFit.js';
@@ -28,18 +33,37 @@ export async function render(root, ctx, { slot }) {
   root.append(screen);
 
   const first = city.stops.get(fav.stops[0]?.stopId);
-  const map = createMap(mapEl, first ? [first.lat, first.lon] : city.meta.center, 15);
+  // Back from a route opened by its number (REQ-NAV-2): the commute as it was left.
+  const back = ctx.takeReturn();
+  const map = createMap(mapEl, back ? back.view.center : first ? [first.lat, first.lon] : city.meta.center, back ? back.view.zoom : 15);
   const showMe = userMarker(map);
   showMe(ctx.position);
+  locateButton(map, ctx, showMe); // REQ-LOC-4
   const stopWatch = watchPosition((p) => { ctx.position = p; showMe(p); });
   const stops = stopLayer(map, city, { selectedIds: () => fav.stops.map((s) => s.stopId) });
   const flags = ['origin', 'destination'].filter((k) => fav[k]).map((k) => flagMarker(map, k, fav[k]));
-  const legend = legendControl(map);
+  // A route in the map key opens that route's screen (REQ-NAV-2).
+  const legend = legendControl(map, { onRoute: (id) => { const r = city.routes.get(id); if (r) ctx.openRoute(r); } });
 
   // Every (stop, line) pair in the favorite. Unchecking one hides it here only; the favorite is unchanged.
   const all = fav.stops.flatMap((s) => s.routeIds.map((routeId) => ({ stopId: s.stopId, routeId })));
   const key = (e) => `${e.stopId}|${e.routeId}`;
-  const hidden = new Set();
+  const hidden = new Set(back?.hidden || []);
+
+  // Next arrivals at each stop (REQ-COMM-11). How many to list, per stop, kept on this
+  // phone: 0 (none), 1 (the next bus) or 3 (the next three). The arrow goes 0 → 1 → 3 → 0.
+  const ARRIVALS_STEPS = [0, 1, 3];
+  const arrivalsKey = (stopId) => `${storagePrefix}arrivals.${slot}.${stopId}`;
+  const arrivalsShown = (stopId) => {
+    let raw = null;
+    try { raw = localStorage.getItem(arrivalsKey(stopId)); } catch { /* not kept */ }
+    return raw !== null && ARRIVALS_STEPS.includes(Number(raw)) ? Number(raw) : 1;
+  };
+  const setArrivalsShown = (stopId, n) => { try { localStorage.setItem(arrivalsKey(stopId), String(n)); } catch {} };
+  // Timetables, for routes with no live bus on the way (weekend routes, or none set out yet).
+  const schedules = new Map(); // route id -> timetable file, or null
+  Promise.all([...new Set(all.map((e) => e.routeId))].map((id) => loadSchedule(id).then((s) => schedules.set(id, s))))
+    .then(() => paint());
 
   let rows = [];
   let updatedAt = null;
@@ -97,6 +121,59 @@ export async function render(root, ctx, { slot }) {
     });
   }
 
+  // The next arrivals at a stop from the routes shown there: live estimates first; the
+  // timetable for a route with no live bus coming, and after its last live one.
+  function arrivals(stopId, count) {
+    const live = lines.arrivalsAt(stopId);
+    const out = [...live];
+    const { day, minutes } = israelNow();
+    const secondsNow = minutes * 60 + new Date().getSeconds();
+    for (const e of all) {
+      if (e.stopId !== stopId || hidden.has(key(e))) continue;
+      const schedule = schedules.get(e.routeId);
+      const route = city.routes.get(e.routeId);
+      if (!schedule || !route) continue;
+      const lastLive = Math.max(-Infinity, ...live.filter((a) => a.route.id === e.routeId).map((a) => a.seconds));
+      const after = Number.isFinite(lastLive) ? lastLive + 300 : -30;
+      // Today's trips, and yesterday's that run past midnight (minutes from 24:00 on).
+      const times = [
+        ...timesAtStop(schedule, stopId, day).map((x) => x.minute),
+        ...timesAtStop(schedule, stopId, (day + 6) % 7).map((x) => x.minute - 1440),
+      ];
+      for (const minute of times) {
+        const seconds = minute * 60 - secondsNow;
+        if (seconds > after && seconds < 6 * 3600) out.push({ route, color: lines.colorOf(e.routeId), seconds, timetable: true });
+      }
+    }
+    return out.sort((a, b) => a.seconds - b.seconds).slice(0, count);
+  }
+
+  function arrivalsBox(st) {
+    const n = arrivalsShown(st.stopId);
+    const label = n === 0 ? t('Next arrivals') : n === 1 ? t('Next arrival') : t('Next 3 arrivals');
+    const list = n ? arrivals(st.stopId, n) : [];
+    const { minutes } = israelNow();
+    return h('div', { class: 'arrivals' },
+      h('button', {
+        class: `arrivals-toggle${n ? ' open' : ''}`, 'aria-expanded': String(n > 0),
+        onclick: () => {
+          const next = ARRIVALS_STEPS[(ARRIVALS_STEPS.indexOf(n) + 1) % ARRIVALS_STEPS.length];
+          setArrivalsShown(st.stopId, next);
+          track('arrivals_toggled', { shown: next });
+          paint();
+        },
+      }, h('span', { class: 'arrivals-arrow', 'aria-hidden': 'true' }, n === 3 ? '▾▾' : n === 1 ? '▾' : '▸'), ` ${label}`),
+      n && !list.length ? h('small', { class: 'muted' }, updatedAt ? t('No bus on the way from the routes shown.') : t('Loading…')) : null,
+      ...list.map((a) => h('div', { class: 'arrival-row' },
+        routeBadge(a.route, a.color),
+        h('span', { class: 'arrival-dest' }, `${arrow()} ${a.route.dest}`),
+        h('b', { class: 'arrival-when' }, a.seconds < 45 ? t('now') : t('in {n} min', { n: Math.round(a.seconds / 60) })),
+        h('small', { class: 'muted' }, clock(minutes + Math.round(a.seconds / 60))),
+        a.timetable
+          ? h('small', { class: 'muted', title: t('From the timetable: no live bus on the way yet') }, '🕒')
+          : h('small', { class: 'muted', title: a.live ? t('Estimated with live traffic') : t('Estimated from the last signal') }, `${plusMinus(a.plus)}${a.live ? ' ⚡' : ''}`))));
+  }
+
   function paint() {
     const sections = fav.stops.map((st) => {
       const stop = city.stops.get(st.stopId);
@@ -130,6 +207,7 @@ export async function render(root, ctx, { slot }) {
             onclick: () => stop && map.setView([stop.lat, stop.lon], 17),
           }, `${stop?.icon || '🚏'} ${st.stopName}`, h('span', { class: 'muted' }, ` · ${st.stopCode}${platformText(stop) ? ` · ${platformText(stop)}` : ''}`)),
           stop ? stopHazard(city, stop) : null),
+        arrivalsBox(st),
         ...stopRows);
     });
 
@@ -167,8 +245,14 @@ export async function render(root, ctx, { slot }) {
     onSnap: (size) => track('panel_dragged', { size }),
   });
 
+  // What to keep if a route number takes the person away (REQ-NAV-2).
+  ctx.saveForReturn = () => {
+    const c = map.getCenter();
+    return { hidden: [...hidden], view: { center: [c.lat, c.lng], zoom: map.getZoom() } };
+  };
+
   show();
-  setTimeout(() => { map.invalidateSize(); fitCommute(); }, 0);
+  setTimeout(() => { map.invalidateSize(); if (!back) fitCommute(); }, 0);
   track('commute_opened', {
     slot, city: city.id, hour: hourOfDay(), weekday: weekday(), stops: fav.stops.length, lines: bucket(all.length),
     has_start: fav.origin ? 1 : 0, has_destination: fav.destination ? 1 : 0, own_view: ownView ? 1 : 0,

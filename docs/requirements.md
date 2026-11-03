@@ -71,6 +71,7 @@ Two places still say "line" for a route, on purpose:
 | REQ-LOC-1 | The app asks for GPS permission and uses the device location. | Done |
 | REQ-LOC-2 | The app picks the user's metropolitan area from the location. If the user is outside every area, or denies GPS, they pick a city from a list. The user can change city from the menu. | Done |
 | REQ-LOC-3 | While a map is open, the blue dot that shows the user follows the phone's GPS **live, twice a second**, with fresh fixes only (no old, remembered positions). Nothing is asked of the GPS while the app is in the background. | Done |
+| REQ-LOC-4 | Every map (home, Favorite Commute, the editor, a route in full) has a **◎ button on the right** that centers the map on the user's current location. | Done |
 | REQ-DATA-1 | The app downloads transit data **only for the selected city**, keeps it on the device, and downloads again only when a newer version is published. | Done |
 | REQ-DATA-2 | A pipeline turns the national GTFS feed of the Ministry of Transport into one small file per city. The file holds stops, routes, the stop order of each route, and the shape of its path. The pipeline runs every night. | Done |
 | REQ-DATA-3 | Base map tiles are cached on the device as they are viewed, so areas already seen work with a weak connection. | Done |
@@ -116,6 +117,7 @@ Two places still say "line" for a route, on purpose:
 | REQ-EDIT-2 | When a stop is picked, the app shows all bus routes that serve it, as the same **small icons** as on the home screen (REQ-HOME-3): a checkbox and the route number; pressing the number opens the pop-up about the route. | Done |
 | REQ-EDIT-3 | Each route has a checkbox. **By default none are checked.** The user checks the routes they want; **Select all** and **Clear all** buttons check or uncheck every route at once. | Done |
 | REQ-NAV-1 | The buttons that leave a screen or close a pop-up (**Home**, **Back**, **Close**) are easy to find: framed, bold buttons, not underlined words. They **stay in view while the screen scrolls**: at the top of a screen or panel, and at the bottom of a pop-up. | Done |
+| REQ-NAV-2 | **Tapping a route number opens that route's own screen** (map, stops, timetable), as Search routes does, from anywhere it is shown: Favorite Commute lists, its next arrivals and its map key, the editor, train departures, and the pop-ups (a live bus or ghost on the map opens a pop-up; the number in it leads on). **Back returns to the screen it was tapped on, as it was**: the stop that was open and its unchecked routes, the commute's hidden routes, the editor's unsaved changes, and the map where it was. On the route's own screen and in Search routes the number does not lead away. | Done |
 | REQ-EDIT-4 | A checked route is drawn on the map as a line along its whole path, from its first stop to its last. | Done |
 | REQ-EDIT-5 | "Save stop" stores the stop and its checked routes. The user then adds the next stop or finishes. | Done |
 | REQ-EDIT-6 | "Save Favorite Commute" saves the Favorite Commute and returns to the home screen. | Done |
@@ -154,6 +156,7 @@ Two places still say "line" for a route, on purpose:
 | REQ-COMM-8 | The panel can be **dragged**: down (by its handle, or swiping down while the list is at its top) for more map, up for more list. It settles at small, half or large. | Done |
 | REQ-COMM-9 | On installed phone apps, nothing is drawn under the status bar (clock/battery): the map, its key and buttons start below it, so they are sharp and can be tapped. | Done |
 | REQ-COMM-10 | The Favorite Commute view has a **Close** button, not a Home button. It returns to the home screen with the map **left where the user had moved it** (same place and zoom), the way closing a stop does; it does not move the map back to the user. | Done |
+| REQ-COMM-11 | Under each stop of a Favorite Commute, a list of the **next arrivals** from the routes shown there, soonest first: route number, where it goes, in how many minutes and at what time. Live buses by the ghost's estimate, with ± its mean error and ⚡ when live traffic is used; a route with no live bus on the way (or after its last one) by its timetable (🕒). An **arrow** next to the title shows **no times, the next bus, or the next three**, in turn; the choice is kept on the phone per stop. | Done |
 
 ## Stops that share a number
 

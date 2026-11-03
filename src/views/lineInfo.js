@@ -48,7 +48,7 @@ export function showRouteCard(ctx, city, route, stop, { live = null, shown = tru
         onclick: () => {
           if (confirmLeave && !window.confirm(confirmLeave)) return;
           close();
-          ctx.go(`#/line/${city.id}/${route.id}/${stop.id}`);
+          ctx.openRoute(route, stop.id); // keeps the screen as it is for Back (REQ-NAV-2)
         },
       }, t('Full route: map, stops and timetable')),
       h('button', { onclick: close }, t('Close'))));
@@ -99,7 +99,7 @@ export function showRouteInfo(ctx, city, route, stopId) {
       drawn ? h('p', { class: 'muted small' }, drawn) : null,
       h('button', {
         class: 'primary',
-        onclick: () => { close(); ctx.go(`#/line/${city.id}/${route.id}${stop ? `/${stop.id}` : ''}`); },
+        onclick: () => { close(); ctx.openRoute(route, stop?.id); },
       }, t('Show the full route on the map')),
       h('p', { class: 'muted small' }, t('There you see every stop pattern of this route. Tap any stop for its full schedule.')),
       h('button', { onclick: close }, t('Close'))));

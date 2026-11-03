@@ -2,6 +2,8 @@
 // Base tiles come from OpenStreetMap; sw.js caches them as they are viewed (REQ-DATA-3).
 
 import { t } from './i18n.js';
+import { getPosition } from './location.js';
+import { toast } from './lib/dom.js';
 
 const STOP_MIN_ZOOM = 15;
 const RAIL_MIN_ZOOM = 12; // train stations and light rail stops show from further out
@@ -149,7 +151,7 @@ export function lighten(hex, amount) {
 // liveGhosts: also explain the live traffic marks on ghosts (a Favorite Commute, REQ-RT-15).
 export function legendHtml(items, places = {}, { liveGhosts = false } = {}) {
   const rows = items.map(({ route, color }) =>
-    `<div class="legend-row"><span class="legend-swatch${route.source ? ' dashed' : ''}" style="--in:${color};--out:${lighten(color, 0.3)}"></span>` +
+    `<div class="legend-row" data-route="${escapeHtml(route.id)}"><span class="legend-swatch${route.source ? ' dashed' : ''}" style="--in:${color};--out:${lighten(color, 0.3)}"></span>` +
     `<b>${escapeHtml(route.label)}</b> <span class="legend-dest">${escapeHtml(route.dest)}</span></div>`);
   const placeRows = ['origin', 'destination'].filter((k) => places[k]).map((k) =>
     `<div class="legend-row"><span class="legend-flag">${flagHtml(k)}</span>${k === 'origin' ? t('Start') : t('Destination')}</div>`);
@@ -166,10 +168,39 @@ export function legendHtml(items, places = {}, { liveGhosts = false } = {}) {
   return rows.join('') + placeRows.join('') + help;
 }
 
+// The ◎ button on the right of every map: centers the map on the person (REQ-LOC-4).
+// ctx keeps the last position; showMe draws the blue dot.
+// @req REQ-LOC-4
+export function locateButton(map, ctx, showMe = () => {}) {
+  const Locate = L.Control.extend({
+    onAdd() {
+      const b = L.DomUtil.create('button', 'map-button');
+      b.type = 'button';
+      b.textContent = '◎';
+      b.title = t('Go to my location');
+      b.setAttribute('aria-label', t('Go to my location'));
+      L.DomEvent.disableClickPropagation(b);
+      b.onclick = async () => {
+        try {
+          const p = ctx.position || await getPosition();
+          ctx.position = p;
+          showMe(p);
+          map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16));
+        } catch (e) {
+          toast(e.message);
+        }
+      };
+      return b;
+    },
+  });
+  return new Locate({ position: 'bottomright' }).addTo(map);
+}
+
 // The map key in the top-left corner. update(html) replaces its contents. Tapping its
-// title folds it away or opens it; onToggle(open) is told.
+// title folds it away or opens it; onToggle(open) is told. onRoute(route id): a route's
+// row was tapped (REQ-NAV-2).
 // @req REQ-COMM-6
-export function legendControl(map, { onToggle = () => {} } = {}) {
+export function legendControl(map, { onToggle = () => {}, onRoute = null } = {}) {
   let body;
   const Legend = L.Control.extend({
     onAdd() {
@@ -179,6 +210,12 @@ export function legendControl(map, { onToggle = () => {} } = {}) {
       head.textContent = t('Key');
       head.setAttribute('aria-expanded', 'true');
       body = L.DomUtil.create('div', 'legend-body', el);
+      if (onRoute) {
+        body.addEventListener('click', (e) => {
+          const row = e.target.closest('[data-route]');
+          if (row) onRoute(row.dataset.route);
+        });
+      }
       head.onclick = () => {
         const open = el.classList.toggle('closed') === false;
         head.setAttribute('aria-expanded', String(open));

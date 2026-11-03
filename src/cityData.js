@@ -120,7 +120,7 @@ export class CityData {
       // source: set for routes outside the government feed; those have no live buses (REQ-RT-5).
       // opposite: id of the route that runs the same service the other way (REQ-ROUTE-2).
       const route = {
-        id, short, dest, agency: this.agencies[agencyIdx], agencyRank: agencyRank.get(this.agencies[agencyIdx]), type,
+        id, cityId: this.id, short, dest, agency: this.agencies[agencyIdx], agencyRank: agencyRank.get(this.agencies[agencyIdx]), type,
         // What it is, and what to write where a bus route shows its number. A train has no
         // number; light rail lines are numbered 1, 2, 3 like buses, so they get a mark.
         kind: KIND_OF_TYPE[type] || 'bus',
