@@ -34,6 +34,10 @@ the long session of 2026-10-11 → 2026-10-24 and what is still waiting.
 
 ## What this session built (newest first)
 
+- **Next arrivals moved to the top** (2026-11-03): one block above the routes' boxes, per
+  stop; the arrow switches next bus ↔ next three; how it opens is saved in the opening view
+  (`arrivals: 1 | 3` in `kb.view.*`, REQ-COMM-11, REQ-FAV-6). A bus whose signal is still
+  before the stop stays listed ("now") even if its ghost is past.
 - **Route numbers lead to the route, ◎ on every map, next arrivals** (2026-11-03):
   tapping a route number anywhere opens its screen (`ctx.openRoute`, `setRouteOpener` in
   liveInfo.js); Back restores the screen it came from (`ctx.saveForReturn` / `ctx.takeReturn`:

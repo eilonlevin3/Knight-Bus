@@ -249,11 +249,13 @@ to remove its ghost ([realtime.md](realtime.md#ghosts-in-a-favorite-commute)). U
 ghost a timer (m:ss) counts down to when it reaches your stop, with ± its usual error beside it
 (`4:07 ±48s`); after it passes your stop it counts on below zero (`-0:35`) (REQ-RT-14).
 
-**Next arrivals** (REQ-COMM-11). Under each stop, the next buses from the routes shown there,
-soonest first: `62 → Dizengoff · in 4 min · 08:12 · ±1:10`. Live buses are estimated like the
-ghost (⚡ when live traffic is used); a route with no live bus coming shows its timetable time
-(🕒). The arrow beside the title shows **no times → the next bus → the next three** in turn;
-the phone remembers the choice for each stop.
+**Next arrivals** (REQ-COMM-11). At the top of the panel, above the routes' boxes, the next
+bus at each of your stops from the routes shown there: `62 → Dizengoff · in 4 min · 08:12 ·
+±1:10`. Live buses are estimated like the ghost (⚡ when live traffic is used); a route with no
+live bus coming shows its timetable time (🕒). The arrow expands it to **the next three** at
+each stop, and folds it back to one. Whether it opens with one or three is saved with the
+commute's opening view in the editor (*Opening view → Next arrivals*), together with the
+panel height and the map key.
 
 **Live traffic** (REQ-RT-15). The commute's ghosts also use how long buses take between
 stops right now, learned on your phone (on other maps it is off until you turn it on in a

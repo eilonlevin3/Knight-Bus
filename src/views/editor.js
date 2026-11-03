@@ -43,7 +43,7 @@ export async function render(root, ctx, { slot }) {
   // screen: the same draggable panel and the same map key.
   let viewPanel = null;
   let viewLegend = null;
-  let viewDraft = { panel: 'half', keyOpen: true };
+  let viewDraft = { panel: 'half', keyOpen: true, arrivals: 1 };
 
   const state = {
     mode: draft.stops.length ? 'summary' : 'pick', // 'summary' | 'pick' | 'lines' | 'place'
@@ -152,7 +152,7 @@ export async function render(root, ctx, { slot }) {
   // Choosing the opening view. The screen is laid out like the Favorite Commute screen, so
   // what is seen here is what opens there: the panel can be dragged, the key folded.
   function enterView() {
-    viewDraft = { panel: openingView?.panel || 'half', keyOpen: openingView ? openingView.keyOpen !== false : true };
+    viewDraft = { panel: openingView?.panel || 'half', keyOpen: openingView ? openingView.keyOpen !== false : true, arrivals: openingView?.arrivals === 3 ? 3 : 1 };
     screen.classList.add('dynamic');
     viewLegend = legendControl(map, { onToggle: (open) => { viewDraft.keyOpen = open; paint(); } });
     viewLegend.update(legendHtml(lines.legendItems(), draft));
@@ -335,7 +335,7 @@ export async function render(root, ctx, { slot }) {
           class: 'primary',
           onclick: () => {
             const c = map.getCenter();
-            openingView = { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), zoom: map.getZoom(), panel: viewDraft.panel, keyOpen: viewDraft.keyOpen };
+            openingView = { lat: +c.lat.toFixed(5), lon: +c.lng.toFixed(5), zoom: map.getZoom(), panel: viewDraft.panel, keyOpen: viewDraft.keyOpen, arrivals: viewDraft.arrivals };
             track('opening_view_set', { zoom: openingView.zoom, panel: openingView.panel, key_open: openingView.keyOpen ? 1 : 0 });
             go('summary');
           },
@@ -347,6 +347,11 @@ export async function render(root, ctx, { slot }) {
       h('div', { class: 'row lang-row' },
         choice(viewDraft.keyOpen, t('Open'), () => { viewDraft.keyOpen = true; viewLegend.setOpen(true); paint(); }),
         choice(!viewDraft.keyOpen, t('Folded'), () => { viewDraft.keyOpen = false; viewLegend.setOpen(false); paint(); })),
+      // Next arrivals at the top of the commute (REQ-COMM-11): the next bus, or the next three.
+      h('b', { class: 'small' }, t('Next arrivals')),
+      h('div', { class: 'row lang-row' },
+        choice(viewDraft.arrivals === 1, t('Next bus'), () => { viewDraft.arrivals = 1; paint(); }),
+        choice(viewDraft.arrivals === 3, t('Next 3 buses'), () => { viewDraft.arrivals = 3; paint(); })),
       h('p', { class: 'muted small' }, t('Move and zoom the map until it shows what you want to see each time you open this Favorite Commute. Your stops, routes, start point and destination are drawn; they do not all have to be in view.'),
         ' ', t('You can also drag this panel up or down, and tap the key on the map.')),
     ];
@@ -360,7 +365,7 @@ export async function render(root, ctx, { slot }) {
           h('button', { class: 'link small', onclick: () => go('view') }, openingView ? t('Change') : t('Set')),
           openingView ? h('button', { class: 'link small danger', onclick: () => { openingView = null; paint(); } }, t('Automatic')) : null)),
       h('small', { class: 'muted place-label' }, openingView
-        ? `${t('The map opens the way you set it.')} ${t('Bottom panel')}: ${panelNames()[openingView.panel || 'half']} · ${t('Map key')}: ${openingView.keyOpen === false ? t('Folded') : t('Open')}`
+        ? `${t('The map opens the way you set it.')} ${t('Bottom panel')}: ${panelNames()[openingView.panel || 'half']} · ${t('Map key')}: ${openingView.keyOpen === false ? t('Folded') : t('Open')} · ${t('Next arrivals')}: ${openingView.arrivals === 3 ? t('Next 3 buses') : t('Next bus')}`
         : t('Automatic: your stops and about 1 km of each route coming to them.')));
   }
 

@@ -107,7 +107,7 @@ Two places still say "line" for a route, on purpose:
 | REQ-FAV-4 | The user names each Favorite Commute in the editor; that name is the text of its home-screen button. Without a name it is called "Favorite Commute N". The user can rename or clear a Favorite Commute. | Done |
 | REQ-FAV-5 | A Favorite Commute can have an optional **start point** and **destination**. The user sets each by tapping the map or searching an address; the start point can also be the current location. | Done |
 
-| REQ-FAV-6 | In the editor the user can choose the **opening view** of a Favorite Commute: with its stops, routes, start point and destination drawn, they move and zoom the map, set **how high the bottom panel is** (low, half, high) and whether the **map key is open or folded**, and press *Use this view*. The Favorite Commute then opens exactly that way every time: the same map view, panel height and key. *Automatic* returns to REQ-COMM-2. The chosen view is kept on the device. | Done |
+| REQ-FAV-6 | In the editor the user can choose the **opening view** of a Favorite Commute: with its stops, routes, start point and destination drawn, they move and zoom the map, set **how high the bottom panel is** (low, half, high) and whether the **map key is open or folded**, and press *Use this view*. The Favorite Commute then opens exactly that way every time: the same map view, panel height and key. *Automatic* returns to REQ-COMM-2. The chosen view is kept on the device. The opening view also says whether the next arrivals (REQ-COMM-11) open with the next bus or the next three. | Done |
 
 ## Editing a Favorite Commute
 
@@ -156,7 +156,7 @@ Two places still say "line" for a route, on purpose:
 | REQ-COMM-8 | The panel can be **dragged**: down (by its handle, or swiping down while the list is at its top) for more map, up for more list. It settles at small, half or large. | Done |
 | REQ-COMM-9 | On installed phone apps, nothing is drawn under the status bar (clock/battery): the map, its key and buttons start below it, so they are sharp and can be tapped. | Done |
 | REQ-COMM-10 | The Favorite Commute view has a **Close** button, not a Home button. It returns to the home screen with the map **left where the user had moved it** (same place and zoom), the way closing a stop does; it does not move the map back to the user. | Done |
-| REQ-COMM-11 | Under each stop of a Favorite Commute, a list of the **next arrivals** from the routes shown there, soonest first: route number, where it goes, in how many minutes and at what time. Live buses by the ghost's estimate, with ± its mean error and ⚡ when live traffic is used; a route with no live bus on the way (or after its last one) by its timetable (🕒). An **arrow** next to the title shows **no times, the next bus, or the next three**, in turn; the choice is kept on the phone per stop. | Done |
+| REQ-COMM-11 | At the **top of a Favorite Commute's panel**, above the routes' boxes, the **next arrivals** at each of its stops from the routes shown there, soonest first: route number, where it goes, in how many minutes and at what time. Live buses by the ghost's estimate, with ± its mean error and ⚡ when live traffic is used; a route with no live bus on the way (or after its last one) by its timetable (🕒). An **arrow** expands it from **the next bus** to **the next three** at each stop, and back. How it opens is part of the commute's saved opening view (REQ-FAV-6). | Done |
 
 ## Stops that share a number
 

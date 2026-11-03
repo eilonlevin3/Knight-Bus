@@ -265,6 +265,8 @@ export const he = {
   'Estimated with live traffic': 'הערכה לפי התנועה עכשיו',
   'Estimated from the last signal': 'הערכה לפי האות האחרון',
   'Open route {n}': 'פתיחת קו {n}',
+  'Next bus': 'האוטובוס הבא',
+  'Next 3 buses': '3 האוטובוסים הבאים',
   'ghost: learning live traffic': 'אוטובוס רפאים: לומד את התנועה עכשיו',
   'ghost: uses live traffic': 'אוטובוס רפאים: לפי התנועה עכשיו',
   'good · fair · rough': 'טובה · סבירה · גסה',

@@ -535,7 +535,8 @@ export class LiveLines {
         const g = this.ghostOf({ bus, row });
         if (!g) continue;
         const seconds = this.ghostSecondsTo(row, bus, g);
-        if (!Number.isFinite(seconds) || seconds < -60) continue;
+        // The signal says it has not reached the stop yet: even if its ghost is past, it is due now.
+        if (!Number.isFinite(seconds)) continue;
         const ahead = (now - bus.recordedAt.getTime()) / 1000 + Math.max(0, seconds);
         out.push({ route: row.route, color: row.color, seconds: Math.max(0, seconds), plus: expectedMeanError(ahead, !!g.live?.active), live: !!g.live?.active });
       }

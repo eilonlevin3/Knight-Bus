@@ -237,8 +237,10 @@ body::before {
 .legend-body { padding: 0 8px 6px; display: flex; flex-direction: column; gap: 3px; }
 .legend-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .legend-row[data-route] { cursor: pointer; }
-/* Next arrivals at a Favorite Commute stop (REQ-COMM-11) */
-.arrivals { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 6px; }
+/* Next arrivals at the top of a Favorite Commute (REQ-COMM-11) */
+.arrivals { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; padding: 6px 10px 8px; border: 2px solid var(--purple-2); border-radius: 10px; }
+.arrivals-stop { display: flex; flex-direction: column; gap: 2px; }
+.arrivals-stop-name { font-weight: 700; margin-top: 2px; }
 .arrivals-toggle { align-self: flex-start; font: inherit; font-weight: 700; font-size: 0.9rem; background: none; border: 0; padding: 4px 0; color: var(--purple-2); cursor: pointer; }
 .arrivals-arrow { display: inline-block; min-width: 1.4em; }
 .arrival-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 2px 0; }

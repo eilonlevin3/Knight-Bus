@@ -3,7 +3,6 @@
 
 import { h } from '../lib/dom.js';
 import { t, locale, arrow } from '../i18n.js';
-import { storagePrefix } from '../config.js';
 import { createMap, stopLayer, userMarker, locateButton, flagMarker, legendControl, legendHtml } from '../map.js';
 import { loadSchedule } from '../cityData.js';
 import { timesAtStop } from '../lib/schedule.js';
@@ -50,16 +49,10 @@ export async function render(root, ctx, { slot }) {
   const key = (e) => `${e.stopId}|${e.routeId}`;
   const hidden = new Set(back?.hidden || []);
 
-  // Next arrivals at each stop (REQ-COMM-11). How many to list, per stop, kept on this
-  // phone: 0 (none), 1 (the next bus) or 3 (the next three). The arrow goes 0 → 1 → 3 → 0.
-  const ARRIVALS_STEPS = [0, 1, 3];
-  const arrivalsKey = (stopId) => `${storagePrefix}arrivals.${slot}.${stopId}`;
-  const arrivalsShown = (stopId) => {
-    let raw = null;
-    try { raw = localStorage.getItem(arrivalsKey(stopId)); } catch { /* not kept */ }
-    return raw !== null && ARRIVALS_STEPS.includes(Number(raw)) ? Number(raw) : 1;
-  };
-  const setArrivalsShown = (stopId, n) => { try { localStorage.setItem(arrivalsKey(stopId), String(n)); } catch {} };
+  // Next arrivals at the top of the panel (REQ-COMM-11): the next bus at each stop, or
+  // (expanded) the next three. How it opens is part of the opening view chosen in the
+  // editor (REQ-FAV-6); the arrow changes it while the commute is open.
+  let arrivalsCount = back?.arrivals || (readView(ctx.user, slot)?.arrivals === 3 ? 3 : 1);
   // Timetables, for routes with no live bus on the way (weekend routes, or none set out yet).
   const schedules = new Map(); // route id -> timetable file, or null
   Promise.all([...new Set(all.map((e) => e.routeId))].map((id) => loadSchedule(id).then((s) => schedules.set(id, s))))
@@ -148,30 +141,34 @@ export async function render(root, ctx, { slot }) {
     return out.sort((a, b) => a.seconds - b.seconds).slice(0, count);
   }
 
-  function arrivalsBox(st) {
-    const n = arrivalsShown(st.stopId);
-    const label = n === 0 ? t('Next arrivals') : n === 1 ? t('Next arrival') : t('Next 3 arrivals');
-    const list = n ? arrivals(st.stopId, n) : [];
+  // One block for all the commute's stops, above the routes' boxes.
+  function arrivalsBox() {
+    const n = arrivalsCount;
     const { minutes } = israelNow();
+    const row = (a) => h('div', { class: 'arrival-row' },
+      routeBadge(a.route, a.color),
+      h('span', { class: 'arrival-dest' }, `${arrow()} ${a.route.dest}`),
+      h('b', { class: 'arrival-when' }, a.seconds < 45 ? t('now') : t('in {n} min', { n: Math.round(a.seconds / 60) })),
+      h('small', { class: 'muted' }, clock(minutes + Math.round(a.seconds / 60))),
+      a.timetable
+        ? h('small', { class: 'muted', title: t('From the timetable: no live bus on the way yet') }, '🕒')
+        : h('small', { class: 'muted', title: a.live ? t('Estimated with live traffic') : t('Estimated from the last signal') }, `${plusMinus(a.plus)}${a.live ? ' ⚡' : ''}`));
+    const perStop = fav.stops.map((st) => {
+      const list = arrivals(st.stopId, n);
+      return h('div', { class: 'arrivals-stop' },
+        fav.stops.length > 1 ? h('small', { class: 'muted arrivals-stop-name' }, `${city.stops.get(st.stopId)?.icon || '🚏'} ${st.stopName}`) : null,
+        list.length ? list.map(row) : h('small', { class: 'muted' }, updatedAt ? t('No bus on the way from the routes shown.') : t('Loading…')));
+    });
     return h('div', { class: 'arrivals' },
       h('button', {
-        class: `arrivals-toggle${n ? ' open' : ''}`, 'aria-expanded': String(n > 0),
+        class: `arrivals-toggle${n === 3 ? ' open' : ''}`, 'aria-expanded': String(n === 3),
         onclick: () => {
-          const next = ARRIVALS_STEPS[(ARRIVALS_STEPS.indexOf(n) + 1) % ARRIVALS_STEPS.length];
-          setArrivalsShown(st.stopId, next);
-          track('arrivals_toggled', { shown: next });
+          arrivalsCount = n === 3 ? 1 : 3;
+          track('arrivals_toggled', { shown: arrivalsCount });
           paint();
         },
-      }, h('span', { class: 'arrivals-arrow', 'aria-hidden': 'true' }, n === 3 ? '▾▾' : n === 1 ? '▾' : '▸'), ` ${label}`),
-      n && !list.length ? h('small', { class: 'muted' }, updatedAt ? t('No bus on the way from the routes shown.') : t('Loading…')) : null,
-      ...list.map((a) => h('div', { class: 'arrival-row' },
-        routeBadge(a.route, a.color),
-        h('span', { class: 'arrival-dest' }, `${arrow()} ${a.route.dest}`),
-        h('b', { class: 'arrival-when' }, a.seconds < 45 ? t('now') : t('in {n} min', { n: Math.round(a.seconds / 60) })),
-        h('small', { class: 'muted' }, clock(minutes + Math.round(a.seconds / 60))),
-        a.timetable
-          ? h('small', { class: 'muted', title: t('From the timetable: no live bus on the way yet') }, '🕒')
-          : h('small', { class: 'muted', title: a.live ? t('Estimated with live traffic') : t('Estimated from the last signal') }, `${plusMinus(a.plus)}${a.live ? ' ⚡' : ''}`))));
+      }, h('span', { class: 'arrivals-arrow', 'aria-hidden': 'true' }, n === 3 ? '▾' : '▸'), ` ${n === 3 ? t('Next 3 arrivals') : t('Next arrival')}`),
+      ...perStop);
   }
 
   function paint() {
@@ -207,7 +204,6 @@ export async function render(root, ctx, { slot }) {
             onclick: () => stop && map.setView([stop.lat, stop.lon], 17),
           }, `${stop?.icon || '🚏'} ${st.stopName}`, h('span', { class: 'muted' }, ` · ${st.stopCode}${platformText(stop) ? ` · ${platformText(stop)}` : ''}`)),
           stop ? stopHazard(city, stop) : null),
-        arrivalsBox(st),
         ...stopRows);
     });
 
@@ -226,6 +222,7 @@ export async function render(root, ctx, { slot }) {
             ctx.go('#/home');
           },
         }, t('✕ Close'))),
+      arrivalsBox(),
       h('p', { class: 'muted small' }, t('Uncheck a route to hide it here. Your Favorite Commute stays the same.')),
       selectAllRow(
         () => { hidden.clear(); track('routes_select_all', { where: 'commute' }); show(); },
@@ -248,7 +245,7 @@ export async function render(root, ctx, { slot }) {
   // What to keep if a route number takes the person away (REQ-NAV-2).
   ctx.saveForReturn = () => {
     const c = map.getCenter();
-    return { hidden: [...hidden], view: { center: [c.lat, c.lng], zoom: map.getZoom() } };
+    return { hidden: [...hidden], view: { center: [c.lat, c.lng], zoom: map.getZoom() }, arrivals: arrivalsCount };
   };
 
   show();
