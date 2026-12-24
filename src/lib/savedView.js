@@ -2,18 +2,23 @@
 // Docs: docs/user-flows.md#3-editing-a-favorite-commute
 // @req REQ-FAV-6
 //
-// Kept on this device only, per account and Favorite Commute. A zoom chosen on one screen
-// does not suit another screen size, and the database rules need no change this way.
+// Saved with the account (the favorite's "view" field, src/store.js), so it survives signing out,
+// reinstalling or a new phone (owner, 2026-12-24). This device keeps a copy per account and
+// Favorite Commute, so the commute screen can read it at once.
 
 import { storagePrefix } from '../config.js';
 
 const key = (user, slot) => `${storagePrefix}view.${user?.uid || 'local'}.${slot}`;
 
 // { lat, lon, zoom } or null
+export function validView(v) {
+  return !!v && typeof v === 'object' && Number.isFinite(v.lat) && Number.isFinite(v.lon) && Number.isFinite(v.zoom);
+}
+
 export function readView(user, slot) {
   try {
     const v = JSON.parse(localStorage.getItem(key(user, slot)));
-    return v && Number.isFinite(v.lat) && Number.isFinite(v.lon) && Number.isFinite(v.zoom) ? v : null;
+    return validView(v) ? v : null;
   } catch {
     return null;
   }

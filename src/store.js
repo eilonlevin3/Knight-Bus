@@ -7,6 +7,7 @@
 
 import { FIREBASE_SDK, FAVORITE_SLOTS, storagePrefix, favoritesCollection, channel } from './config.js';
 import { firebaseConfigured, getFirebaseApp } from './auth.js';
+import { readView, writeView, clearView, validView } from './lib/savedView.js';
 
 let fs = null;
 let db = null;
@@ -39,11 +40,34 @@ export async function loadFavorites(user) {
   const d = await firestore();
   const snap = await fs.getDocs(fs.collection(d, 'users', user.uid, favoritesCollection));
   snap.forEach((doc) => { result[Number(doc.id)] = doc.data(); });
+  syncViews(user, result);
   return result;
 }
 
-export async function saveFavorite(user, slot, favorite) {
-  const fav = { ...favorite, updatedAt: new Date().toISOString() };
+// The opening view (REQ-FAV-6) lives in the favorite's "view" field, so it follows the account.
+// The account's copy wins on this device ("view": null = Automatic); a view kept only on this
+// device, saved by an older version (no "view" field at all), is copied up once.
+function syncViews(user, favs) {
+  for (const [slot, fav] of Object.entries(favs)) {
+    if (!fav) continue;
+    if (validView(fav.view)) writeView(user, slot, fav.view);
+    else if ('view' in fav) clearView(user, slot);
+    else {
+      const local = readView(user, slot);
+      if (local) {
+        fav.view = local;
+        const { view, ...rest } = fav;
+        saveFavorite(user, Number(slot), rest, view).catch(() => {});
+      }
+    }
+  }
+}
+
+// view: the opening view to keep with it, or null for Automatic.
+export async function saveFavorite(user, slot, favorite, view = null) {
+  const { view: _old, ...plain } = favorite;
+  const fav = { ...plain, updatedAt: new Date().toISOString() };
+  fav.view = validView(view) ? view : null;
   if (!firebaseConfigured || user.local) {
     const all = readLocal(user.uid);
     all[slot] = fav;
@@ -51,7 +75,16 @@ export async function saveFavorite(user, slot, favorite) {
     return;
   }
   const d = await firestore();
-  await fs.setDoc(fs.doc(d, 'users', user.uid, favoritesCollection, String(slot)), fav);
+  const ref = fs.doc(d, 'users', user.uid, favoritesCollection, String(slot));
+  try {
+    await fs.setDoc(ref, fav);
+  } catch (err) {
+    // Database rules from before 2026-12-24 refuse the "view" field: save the commute without it
+    // (the view stays on this device) rather than not at all.
+    if (err?.code !== 'permission-denied') throw err;
+    delete fav.view;
+    await fs.setDoc(ref, fav);
+  }
 }
 
 // Admins are listed by hand in the database: a document at admins/{uid} (docs/setup.md).

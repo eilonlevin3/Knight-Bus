@@ -17,6 +17,7 @@ a user can read and write only their own Favorite Commutes, and a Favorite Commu
   ],
   "origin":      { "lat": 32.0791, "lon": 34.7739, "label": "Dizengoff 50, Tel Aviv" },
   "destination": { "lat": 32.0741, "lon": 34.7922, "label": "Azrieli Center, Tel Aviv" },
+  "view": { "lat": 32.0772, "lon": 34.7801, "zoom": 15, "panel": "half", "keyOpen": true, "arrivals": 1 },
   "updatedAt": "2026-10-09T18:00:00.000Z"
 }
 ```
@@ -24,6 +25,10 @@ a user can read and write only their own Favorite Commutes, and a Favorite Commu
 - `origin` and `destination` are optional (REQ-FAV-5): missing or `null` means not set.
   Older versions of the app ignore them, so Favorite Commutes saved by a newer version still open
   in an older one.
+
+- `view` is optional (REQ-FAV-6): the opening view the user chose (map center and zoom, bottom panel
+  height, map key open or folded, next bus or next three). `null` means *Automatic*; missing means saved by an older version (a view kept on that device is then copied up). Saved with the
+  account (owner, 2026-12-24) and copied to the device.
 
 - `stopId` and `routeIds` are GTFS IDs, and they match the city bundle.
 - `stopName` and `stopCode` are copies, so the home screen can show them without loading the bundle.

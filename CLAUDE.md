@@ -46,7 +46,7 @@ has to answer, and how to reopen that chat or its full backup in `.sessions/` (g
 | Repo | `C:\Repos\Knight Bus`, GitHub `eilonlevin3/Knight-Bus` (public) |
 | User site | `https://eilonlevin3.github.io/Knight-Bus/` (branch `main`) |
 | Debug site | `https://eilonlevin3.github.io/Knight-Bus/debug/` (branch `debug`) |
-| Released | `34aad5a` on 2026-10-10: main and debug were identical at that point |
+| Released | `20b3055` on 2026-12-19 (owner said "push" then "yes" by Telegram): main and debug identical |
 | Firebase | project `knight-bus-a91d3`: Google + email sign-in, Firestore in `me-west1`, Analytics `G-91J047X5GH` |
 | Cities | Tel Aviv–Gush Dan, Jerusalem, Haifa & Krayot, Be'er Sheva (`pipeline/cities.json`) |
 

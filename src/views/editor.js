@@ -406,7 +406,7 @@ export async function render(root, ctx, { slot }) {
           onclick: async (e) => {
             e.target.disabled = true;
             try {
-              await saveFavorite(ctx.user, slot, { ...draft, name: commuteName(draft, slot) });
+              await saveFavorite(ctx.user, slot, { ...draft, name: commuteName(draft, slot) }, openingView);
               if (openingView) writeView(ctx.user, slot, openingView); else clearView(ctx.user, slot);
               const lineIds = draft.stops.flatMap((st) => st.routeIds);
               track('commute_saved', {
