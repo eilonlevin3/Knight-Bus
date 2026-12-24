@@ -74,6 +74,9 @@ Claude could not do these in this setup; ask the owner, with exact steps:
   *Open as of 2026-10-10:* the rules for `debugEvents` and the admin report may not be
   published yet. Until they are, debug detail events are silently dropped and the report
   shows an error.
+  *Open as of 2026-12-24:* the rules allowing the favorite's `view` field (opening view saved with
+  the account, `f69da57`) were sent to the owner by Telegram. Until they are published, saves fall
+  back to storing the commute without its view, and the view stays on the device.
 - **Admin for the Favorite Commutes report:** a hand-made Firestore document `admins/{their uid}`
   (steps in [docs/setup.md](docs/setup.md)). *Open: not confirmed done.*
 - `gh auth refresh -s workflow` (needed once to push workflow files; done).
